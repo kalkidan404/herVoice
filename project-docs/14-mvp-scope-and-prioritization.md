@@ -310,3 +310,12 @@ The MVP is done when **all** of the following are true:
 6. `docker compose up` from a clean checkout plus the seed command produces a working system in ≤ 15 minutes (DEP-01, DEP-03).
 7. A backup has been restored successfully once (doc 16 §5).
 8. The demo has been rehearsed twice, including the fallback path (DEP-04).
+
+
+---
+
+## 10. Continuous Screen Recording & Brand Identity Addendum
+
+- **Live Screen Recording (`REC-01`, `REC-02`, `REC-03`)** is promoted to **MUST** as the primary manual evidence-capture workflow for desktop browsers, with existing manual screenshot/file upload retained as fallback.
+- **Mobile Limitation:** Native mobile screen recording is out of MVP scope due to mobile browser `getDisplayMedia` restrictions; mobile users are guided to the manual upload fallback.
+- **Visual Brand Identity:** All public and restricted surfaces use the Warm Oxblood Burgundy (`#59171B`) + Peach Cream (`#FED7B8`) + Terracotta gradient palette (with Dark Espresso `#200508` + Dusty Rose `#8C484E` dark variant) and the illustrated woman's face SafeVoice logo.

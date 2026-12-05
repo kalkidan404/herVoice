@@ -319,3 +319,22 @@ flowchart LR
 | N | N-01…N-07, N-09 | N-08 | §10 | reports, report_items, stored_files | P-R09 | EV-07, EV-08, FE-14 |
 | P | P-01, P-02, P-04…P-08 | P-03 | §4, §11, §15.9 | (read) notifications | P-R03…P-R05 | BE-10, BE-06, FE-10, FE-11 |
 | U | U-01…U-05, U-07…U-13 | U-06, U-14 | §1, §2, §13, §15 | users, roles, permissions, role_permissions, user_roles, user_sessions, audit_logs, system_settings, deletion_requests, jobs | P-R01, P-R02, P-R10…P-R15 | AU-01…AU-05, BE-11, BE-12, SEC-04, SEC-06, FE-15, FE-16 |
+
+
+---
+
+## Module V — Continuous Screen Recording & Automated Evidence Capture (Updated Baseline)
+
+Live Screen Recording is the **primary manual evidence-capture workflow** for conversations and web/desktop content that the user is authorized to access. Manual screenshot/file uploads remain supported as a fallback.
+
+| ID | Requirement | Description | Priority |
+|---|---|---|---|
+| FR-REC-01 | Explicit user-initiated capture | Recording starts only after explicit user action, authorization confirmation, and native browser `navigator.mediaDevices.getDisplayMedia()` permission. No covert or automatic background recording. | MUST |
+| FR-REC-02 | Continuous recording controls | Dedicated Live Capture UI supporting `READY`, `REQUESTING_PERMISSION`, `RECORDING`, `PAUSED`, `UPLOADING`, `PROCESSING`, `COMPLETED`, `FAILED`, `CANCELLED` states, persistent recording indicator, pause/resume/stop, duration, source type, and moment bookmarking. | MUST |
+| FR-REC-03 | Stream end & permission revocation | Detect browser `ended` events on `MediaStreamTrack` when the user revokes sharing or closes the shared window, and safely transition session state. | MUST |
+| FR-REC-04 | Chunked upload & finalization | Periodic chunk upload during active session with sequence ordering, idempotent duplicate prevention, retry on network interruption, and server-side SHA-256 hashing upon finalization. | MUST |
+| FR-REC-05 | Immutable original recording | Original recording stored in private `recordings` object storage bucket; never overwritten by OCR, compression, or redaction. | MUST |
+| FR-REC-06 | Automated frame extraction | Configurable periodic keyframe extraction and scene-change detection; deduplicates near-identical frames while preserving frame timestamps, sequence numbers, and per-frame SHA-256 hashes. | MUST |
+| FR-REC-07 | OCR & transcript construction | Multilingual OCR (English + Amharic where supported; tested limitations documented) extracting visible text, sender names, timestamps, and confidence scores; builds ordered, deduplicated transcript linked to source frames without inventing missing text. | MUST |
+| FR-REC-08 | Human review & AI integration | Investigators can play back the original recording, jump to bookmarked/extracted frames, edit a separate human-reviewed text layer without altering raw OCR, and submit selected transcript content to the AI classification pipeline with the mandatory human-review disclaimer. | MUST |
+| FR-REC-09 | Manual upload fallback | Existing manual screenshot and file upload endpoints and UI remain fully functional as fallback when Screen Capture API is unsupported (e.g. mobile browsers) or unavailable. | MUST |

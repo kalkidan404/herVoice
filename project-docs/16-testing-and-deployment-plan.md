@@ -283,3 +283,16 @@ Store test outputs as CI artefacts:
 - backup restore record.
 
 A failed or skipped test must be visible. Do not mark a task complete by deleting, weakening or skipping its required test.
+
+
+---
+
+### 5.8 Live Screen Recording & Automated Extraction Tests
+
+- Recording session creation requires `authorization_confirmed=true` and `evidence.read` permission.
+- Permission denial, browser unsupported fallback, pause/resume, stop, and unexpected stream `ended` events update UI and session state cleanly.
+- Chunk upload maintains `sequence_no`, prevents duplicates via `Idempotency-Key` / `(session_id, sequence_no)`, and supports retry.
+- Finalization computes server-side SHA-256 over assembled recording bytes and links an `evidence_records` entry.
+- Frame extraction preserves `timestamp_ms`, `frame_seq`, and per-frame SHA-256 without overwriting the original recording.
+- OCR pipeline preserves confidence scores, marks uncertain text, deduplicates overlapping lines, and allows human corrections in `reviewed_text` without altering `raw_ocr_text`.
+- Chain-of-custody audit entries are recorded for start, pause, resume, stop, chunk upload, finalization, extraction, OCR, review, and AI analysis.

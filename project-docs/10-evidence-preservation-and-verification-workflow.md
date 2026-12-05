@@ -502,3 +502,13 @@ sequenceDiagram
 - Abuse categories in the platform are a **social-research and safety taxonomy**. They are **not** the legal definitions in the Hate Speech and Disinformation Prevention and Suppression Proclamation No. 1185/2020 or the Criminal Code. The reports must not say content "constitutes hate speech under Proclamation 1185/2020" (doc 12 §11).
 - Reports contain personal data about reporters, targets and account holders. Sharing them with third parties (police, platforms) requires a lawful basis under Proclamation No. 1321/2024 and the survivor's informed consent, except where the law compels disclosure. Doc 12 §11–12 sets out the release process.
 - A recommended partner workflow: legal aid organisations (e.g. EWLA — see the resource directory) receive the report from the investigator and decide on legal steps. The platform does not file complaints itself.
+
+
+---
+
+## 12. Live Screen Recording Preservation & Integrity Distinction
+
+- **Original Recording:** Stored in private `recordings` object storage; server-side SHA-256 computed upon finalization. Never overwritten by OCR, compression, or redaction.
+- **Derivative Artifacts:** Extracted frames (`extracted_frames`) and OCR transcripts (`ocr_transcripts`) are derivatives linked to `session_id` and `original_sha256`. Each extracted frame has its own `frame_seq`, `timestamp_ms`, `extraction_reason`, and `sha256`.
+- **Integrity vs. Authenticity Distinction:** A server-generated SHA-256 hash proves that the stored recording or frame file has not changed since hashing. It does **not** independently prove that the original screen content was genuine, unmanipulated prior to ingestion, or legally admissible. All UI panels and PDF reports state this limitation explicitly.
+- **Chain of Custody Events:** Audit logs record `recording.start`, `recording.pause`, `recording.resume`, `recording.stop`, `recording.chunk_upload`, `recording.finalize`, `recording.frames_extracted`, `recording.ocr_completed`, `recording.transcript_reviewed`, `recording.ai_analyzed`, and `recording.media_accessed`.

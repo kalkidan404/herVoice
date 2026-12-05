@@ -208,3 +208,14 @@ Stop and ask the human owner before proceeding if:
 - the agent cannot verify a provider response field;
 - a migration would delete or rewrite evidence/audit records;
 - a task would weaken security, privacy, retention or test requirements.
+
+
+---
+
+### 2.8 Continuous Screen Recording & Automated Extraction Tasks
+
+| ID | Task | Priority | Outputs | Acceptance criteria | Tests |
+|---|---|---|---|---|---|
+| REC-01 | Recording session & chunk schema + APIs | MUST | `recording_sessions`, `recording_chunks`, `recording_bookmarks`, `extracted_frames`, `ocr_transcripts`, `transcript_entries`, `/recordings/*` endpoints | Session lifecycle, ordered chunk upload with idempotency, finalization SHA-256, audit events | session, chunk retry/dedup, authz tests |
+| REC-02 | Frame extraction & OCR transcript worker | MUST | `app/recording/extractor.py`, `app/recording/ocr.py`, `process_recording` job | Keyframe + scene-change extraction, per-frame SHA-256, deduplicated transcript with confidence & uncertainty | extraction, OCR uncertainty, dedup tests |
+| REC-03 | Live Capture Studio UI & Brand Identity | MUST | `LiveCaptureStudio.tsx`, `RecordingReviewPanel.tsx`, brand tokens (`#59171B`, `#FED7B8`, dark `#200508`/`#8C484E`), illustrated logo/favicon | `getDisplayMedia` + `MediaRecorder` capture, persistent indicator, bookmarks, chunk upload, transcript review, AI analysis link | component, compatibility & workflow tests |

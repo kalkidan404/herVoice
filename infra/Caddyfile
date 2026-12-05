@@ -1,0 +1,24 @@
+{
+	auto_https disable_redirects
+}
+
+https://localhost, http://localhost {
+	tls internal
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "display-capture=(self), camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	handle /api/v1/* {
+		reverse_proxy api:8000
+	}
+
+	handle {
+		reverse_proxy next:3000
+	}
+}

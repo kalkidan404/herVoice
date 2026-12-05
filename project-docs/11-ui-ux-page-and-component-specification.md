@@ -533,3 +533,32 @@ The core screen. **Data:** 8.3, 8.5–8.9, 6.1–6.3, 7.3, 9.1–9.4.
 | P-R09 | N | 10.x | FE-14 |
 | P-R10…P-R15 | U | 2.x, 13, 15.x | FE-15, FE-16 |
 | P-R16 | K | 6.4–6.6 | FE-13 |
+
+
+---
+
+## 13. Final Visual Brand Identity & Live Capture UI (Supersedes §2.1–2.2 & adds P-R17)
+
+### 13.1 Approved Brand Palette (Warm Oxblood Burgundy + Peach Cream + Terracotta)
+
+- **Primary (Default) Palette:**
+  - Deep Oxblood (`--brand-burgundy`): `#59171B` (dark anchor, primary actions, headers)
+  - Warm Peach Cream (`--brand-peach`): `#FED7B8` (light accent, outer circles, soft highlights)
+  - Mid-tone Terracotta (`--brand-terracotta`): `#A95A4B` / smooth gradient transition between `#59171B` and `#FED7B8`
+  - Warm neutral surfaces (`#FBF7F3`, `#FFFFFF`) and dark ink (`#200508`, `#3B1A1D`) for WCAG AA contrast.
+- **Dark Palette:**
+  - Abyssal Espresso (`--brand-dark-espresso`): `#200508`
+  - Dusty Rose (`--brand-dark-rose`): `#8C484E`
+  - Deep Wine / Plum Brown: smooth gradient transition between `#200508` and `#8C484E`.
+- **Gradient Direction:**
+  - Outer bars: dark at top (`#59171B` / `#200508`), transitioning smoothly to lighter tone at bottom (`#FED7B8` / `#8C484E`).
+  - Center bar: lighter at top, transitioning smoothly to darker tone at bottom.
+  - Outer circles: corresponding light accent color (`#FED7B8` / `#8C484E`).
+- **Logo & Favicon:** Original illustrated woman's face SVG mark in burgundy, peach-cream, and gradient details (primary with wordmark, compact sidebar, icon-only, light-background, dark-background, and simplified matching favicon).
+
+### 13.2 Live Capture Studio (`P-R17` — `/app/capture`)
+
+- **States:** `READY`, `REQUESTING_PERMISSION`, `RECORDING`, `PAUSED`, `UPLOADING`, `PROCESSING`, `COMPLETED`, `FAILED`, `CANCELLED`.
+- **Controls:** Start Live Capture (with explicit authorization checkbox), Pause, Resume, Stop, Bookmark Moment, Recording Duration timer, Capture Source Type badge, Upload Progress, Processing Progress, Connection Status, and Persistent Unmistakable Recording Indicator.
+- **Review Integration:** Playback of original recording, timeline markers for bookmarks and extracted frames, side-by-side OCR transcript with uncertainty badges and editable human-review layer, and "Analyze Selected with AI" action.
+- **Fallback:** Browser compatibility check with automatic guidance to the existing Manual Upload fallback when `getDisplayMedia` is unavailable.

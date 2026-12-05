@@ -1,0 +1,87 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Official Bioluminescent Midnight Palette */
+  --brand-midnight: #090E21;
+  --brand-indigo: #15224B;
+  --brand-sapphire: #2949A6;
+  --brand-periwinkle: #6A93F8;
+  --brand-ice: #B8D4FF;
+  --brand-starlight: #EEF6FF;
+
+  --sv-bg: #090E21;
+  --sv-surface: #15224B;
+  --sv-surface-alt: #1C2C5E;
+  --sv-ink: #EEF6FF;
+  --sv-ink-muted: #B8D4FF;
+  --sv-border: rgba(106, 147, 248, 0.24);
+  --sv-primary: #6A93F8;
+  --sv-primary-hover: #84A6FF;
+  --sv-on-primary: #090E21;
+  --sv-secondary: #2949A6;
+  --sv-accent: #B8D4FF;
+  --sv-danger: #F87171;
+  --sv-glow: rgba(106, 147, 248, 0.35);
+
+  --sv-gradient-hero: radial-gradient(circle at 85% 20%, rgba(106, 147, 248, 0.22) 0%, transparent 48%),
+    linear-gradient(135deg, #090E21 0%, #15224B 52%, #2949A6 100%);
+  --sv-gradient-outer-bar: linear-gradient(180deg, #2949A6 0%, #6A93F8 100%);
+  --sv-gradient-center-bar: linear-gradient(180deg, #B8D4FF 0%, #2949A6 100%);
+}
+
+[data-theme="dark"] {
+  /* Deeper Nocturnal Variant of the Bioluminescent Midnight Palette */
+  --sv-bg: #060916;
+  --sv-surface: #101A3B;
+  --sv-surface-alt: #172552;
+  --sv-ink: #EEF6FF;
+  --sv-ink-muted: #B8D4FF;
+  --sv-border: rgba(106, 147, 248, 0.28);
+  --sv-primary: #6A93F8;
+  --sv-primary-hover: #84A6FF;
+  --sv-on-primary: #090E21;
+  --sv-secondary: #2949A6;
+  --sv-accent: #B8D4FF;
+  --sv-danger: #FCA5A5;
+  --sv-glow: rgba(106, 147, 248, 0.35);
+
+  --sv-gradient-hero: radial-gradient(circle at 85% 20%, rgba(106, 147, 248, 0.25) 0%, transparent 48%),
+    linear-gradient(135deg, #060916 0%, #101A3B 52%, #2949A6 100%);
+  --sv-gradient-outer-bar: linear-gradient(180deg, #15224B 0%, #6A93F8 100%);
+  --sv-gradient-center-bar: linear-gradient(180deg, #B8D4FF 0%, #15224B 100%);
+}
+
+body {
+  background-color: var(--sv-bg);
+  color: var(--sv-ink);
+  font-family: "Noto Sans", system-ui, -apple-system, sans-serif;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--sv-primary);
+  outline-offset: 2px;
+  box-shadow: 0 0 12px var(--sv-glow);
+}
+
+.sv-gradient-hero {
+  background: var(--sv-gradient-hero);
+  box-shadow: 0 12px 36px -12px rgba(9, 14, 33, 0.8), 0 0 28px rgba(106, 147, 248, 0.16);
+}
+
+.sv-glow {
+  box-shadow: 0 0 18px var(--sv-glow);
+}
+
+.sv-glow-sm {
+  box-shadow: 0 0 12px rgba(106, 147, 248, 0.25);
+}
+
+.sv-bar-outer {
+  background: var(--sv-gradient-outer-bar);
+}
+
+.sv-bar-center {
+  background: var(--sv-gradient-center-bar);
+}

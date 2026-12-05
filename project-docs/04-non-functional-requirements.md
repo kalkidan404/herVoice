@@ -167,3 +167,15 @@ Reference device and network for performance targets: a mid-range Android phone 
 | NFR-90 | Referential integrity | All FKs enforced in the DB; no orphan files (nightly check: `stored_files` without a reference older than 24 h → purge if quarantine, flag otherwise) | T | DB-03, SEC-06 | MUST |
 | NFR-91 | Time accuracy | Server clocks are NTP-synchronised (drift < 1 s); all timestamps are UTC `timestamptz` | I | DEP-01 | MUST |
 | NFR-92 | Report reproducibility | `report_items.manifest_sha256_at_generation` freezes the manifest; regenerating a report shows any changes since | T | EV-07 | MUST |
+
+
+---
+
+## NFR Addendum — Live Screen Recording & Automated Extraction
+
+| ID | Requirement | Target / Constraint | Verification | Priority |
+|---|---|---|---|---|
+| NFR-REC-01 | Browser compatibility | Desktop browsers supporting `getDisplayMedia` + `MediaRecorder` (Chrome, Edge, Firefox); explicit unsupported-browser fallback message on mobile/unsupported clients | Browser compatibility unit/E2E check | MUST |
+| NFR-REC-02 | Chunk upload resilience | Bounded chunk size, ordered sequence numbers, idempotent retry, and recovery without duplicate chunks | Chunk retry & dedup integration tests | MUST |
+| NFR-REC-03 | Integrity & non-overwriting | Original recording SHA-256 computed server-side; derivatives/frames stored separately; reports distinguish file integrity from source authenticity and legal admissibility | Hash verification & tamper tests | MUST |
+| NFR-REC-04 | Privacy & log hygiene | No OCR text, transcript text, or recording filenames in application logs or audit metadata; log session/frame IDs only | Log redaction & audit tests | MUST |

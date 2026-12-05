@@ -250,3 +250,15 @@ All external input—including API responses, uploaded files, user-provided URLs
 - [ ] Worker jobs are durable, bounded and auditable.
 - [ ] Demo/real data separation is enforced, not merely labelled in the UI.
 - [ ] All architecture deviations are recorded as decisions and reflected in docs 06, 07, 09, 13, 15 and 16.
+
+
+---
+
+## 12. Continuous Screen Recording & Automated Extraction Extension
+
+The modular monolith is extended with a `recording` domain module and `recordings` private S3 bucket:
+
+- **Frontend Capture Engine (`frontend/components/restricted/LiveCaptureStudio.tsx`):** Uses browser `navigator.mediaDevices.getDisplayMedia()`, `MediaStream`, and `MediaRecorder` to capture user-selected screens, windows, or tabs. Streams periodic chunks to `POST /api/v1/recordings/{session_id}/chunks` with sequence numbers and idempotency keys.
+- **Backend `recording` Module (`backend/app/recording/`):** Owns `recording_sessions`, `recording_chunks`, `recording_bookmarks`, `extracted_frames`, `ocr_transcripts`, and `transcript_entries`.
+- **Worker Processing Pipeline:** On `POST /api/v1/recordings/{session_id}/finalize`, the API computes the assembled recording's SHA-256, stores it in the private `recordings` bucket, links an `evidence_records` entry (`PENDING_REVIEW`), and enqueues `process_recording` on the `jobs` queue. The worker extracts keyframes/scene-change frames, hashes each frame, runs OCR, constructs a deduplicated, timestamp-linked transcript, and records chain-of-custody audit events.
+- **Permissions-Policy:** Caddy sets `Permissions-Policy: display-capture=(self), camera=(), microphone=(), geolocation=()` so screen capture works strictly on first-party origin after explicit user gesture.

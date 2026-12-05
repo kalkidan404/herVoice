@@ -245,3 +245,11 @@ No real-data pilot begins merely because the hackathon application works.
 - [ ] Demo fallback path rehearsed.
 - [ ] Go/no-go criteria reviewed by the team.
 - [ ] Post-hackathon governance and production gates explicitly understood.
+
+
+---
+
+## 12. Continuous Screen Recording & Brand Identity Roadmap Alignment
+
+- **Phase 1–3:** Include `REC-01..03` alongside core evidence preservation and AI analysis so the end-to-end demo showcases both YouTube API collection and Live Screen Recording capture.
+- **Post-Hackathon (R4/R5):** Evaluate native mobile capture companion and dedicated Amharic OCR accuracy benchmarking with native-speaker reviewers.

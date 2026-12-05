@@ -462,3 +462,12 @@ Rules: `.env` is never committed. The demo host uses distinct keys from local de
 | Unbounded scans | Scan loops through all comments of a huge video | `max_comments` hard cap 10,000 enforced in the service and tested |
 | Translation hallucination | The agent auto-writes Amharic content | Rules §3: Amharic text comes only from human translators; agents may add keys to `am.json` only with an `[[TODO-AM]]` value |
 | Copying real abusive content into fixtures or tests | Real comments from datasets used in UI fixtures | Rules §7: fixtures are team-written; datasets are used only inside `ai-eval/` and never committed |
+
+
+---
+
+## 9. Live Screen Recording & Brand Identity Addendum
+
+- `S3_BUCKET_RECORDINGS=recordings` is added to `infra/.env.example` and `minio-init`.
+- `Caddyfile` includes `Permissions-Policy "display-capture=(self), camera=(), microphone=(), geolocation=()"`.
+- Agents implementing `REC-01..03` must ensure original recordings are never overwritten, OCR uncertainty is preserved, and `LiveCaptureStudio` handles permission denial, stream termination, and unsupported browsers cleanly.

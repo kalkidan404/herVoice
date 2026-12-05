@@ -1,0 +1,20 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="fav-outer" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#59171B" />
+      <stop offset="100%" stop-color="#FED7B8" />
+    </linearGradient>
+    <linearGradient id="fav-hair" x1="12" y1="8" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#59171B" />
+      <stop offset="100%" stop-color="#A95A4B" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#59171B" />
+  <circle cx="11" cy="32" r="3.5" fill="#FED7B8" />
+  <circle cx="53" cy="32" r="3.5" fill="#FED7B8" />
+  <path d="M32 11C21.5 11 16 18.5 16 29C16 38 19.5 45.5 24 50.5C26.5 53 29 54 32 54C35 54 37.5 53 40 50.5C44.5 45.5 48 38 48 29C48 18.5 42.5 11 32 11Z" fill="url(#fav-hair)" />
+  <path d="M32 17C25.5 17 21.5 22 21.5 29C21.5 36 26 42.5 32 43.8C38 42.5 42.5 36 42.5 29C42.5 22 38.5 17 32 17Z" fill="#FED7B8" />
+  <path d="M26 28.5C27 27.5 28.5 27.5 29.5 28.5" stroke="#59171B" stroke-width="2" stroke-linecap="round" />
+  <path d="M34.5 28.5C35.5 27.5 37 27.5 38 28.5" stroke="#59171B" stroke-width="2" stroke-linecap="round" />
+  <path d="M29.2 36.8C30.8 38 33.2 38 34.8 36.8" stroke="#59171B" stroke-width="1.8" stroke-linecap="round" />
+</svg>

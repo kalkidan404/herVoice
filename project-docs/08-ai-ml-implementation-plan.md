@@ -590,3 +590,13 @@ CI (TST-06) runs a 30-item smoke evaluation on every change to `ai/`. The build 
 - Davlan/afro-xlmr-large-76L — https://huggingface.co/Davlan/afro-xlmr-large-76L
 - CIR, *No Safe Scroll* (2025) — https://www.info-res.org/app/uploads/2025/04/CIR-TFGBV-in-Ethiopia_TikTok-YouTube_English.pdf
 - Ethiopia PDP Proclamation 1321/2024 overview — https://www.mofo.com/privacy-library/ethiopia
+
+
+---
+
+## 13. OCR & Live Recording Transcript Analysis Integration
+
+- Extracted frames from `recording_sessions` are processed by the OCR pipeline (supporting English and Amharic where `tesseract`/`pytesseract` or configured OCR engine is available; otherwise explicitly reporting `OCR_ENGINE_UNAVAILABLE` or `AMHARIC_PERFORMANCE_LIMITED` without inventing text).
+- Transcript entries store `raw_ocr_text`, `confidence`, and `is_uncertain`. Investigators can edit `reviewed_text` in a separate layer.
+- Selected transcript entries are passed to `ClassificationPipeline.classify(...)` as `ClassifyInput` items, returning categories, context flags, indicators, explanation, limitations, and the mandatory disclaimer: `"AI detection — requires human review. Not a finding of wrongdoing."`.
+- Each AI finding retains a link to `session_id`, `frame_id`, and `timestamp_ms` so investigators can jump directly to the corresponding frame and recording timestamp.

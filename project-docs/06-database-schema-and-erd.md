@@ -336,3 +336,42 @@ Required constraints:
 - [ ] Retention jobs purge payloads/files and leave only approved minimal integrity metadata.
 - [ ] Demo and real records cannot be combined in a report.
 - [ ] Schema introspection tests fail on undocumented drift.
+
+
+---
+
+## 12. Continuous Screen Recording & Automated Extraction Tables
+
+### 12.1 `recording_sessions`
+| Column | Type | Rules |
+|---|---|---|
+| `id` | uuid PK | generated |
+| `session_ref` | varchar(32) UNIQUE | e.g. `REC-...` |
+| `incident_id` | uuid FK incidents nullable | associated case/incident |
+| `evidence_record_id` | uuid FK evidence_records nullable | linked on finalization |
+| `user_id` | uuid FK users | initiating authorized user |
+| `mode` | enum | `DEMO`, `REAL` |
+| `capture_source_type` | varchar(32) nullable | `monitor`, `window`, `browser`, `unknown` |
+| `status` | enum | `READY`, `REQUESTING_PERMISSION`, `RECORDING`, `PAUSED`, `UPLOADING`, `PROCESSING`, `COMPLETED`, `FAILED`, `CANCELLED` |
+| `upload_status` | varchar(32) | `PENDING`, `UPLOADING`, `FINALIZED`, `FAILED` |
+| `processing_status` | varchar(32) | `PENDING`, `EXTRACTING_FRAMES`, `RUNNING_OCR`, `COMPLETED`, `FAILED` |
+| `authorization_confirmed` | boolean | must be `true` before recording starts |
+| `duration_ms` | integer | `>= 0` |
+| `mime_type` | varchar(120) nullable | browser MediaRecorder MIME |
+| `original_object_key` | text nullable | immutable key in `recordings` bucket |
+| `original_sha256` | varchar(64) nullable | server-side SHA-256 on finalization |
+| `total_bytes` | bigint | `>= 0` |
+| `started_at`, `ended_at`, `created_at`, `updated_at` | timestamptz | UTC |
+
+### 12.2 `recording_chunks`
+`id` uuid PK, `session_id` FK `recording_sessions`, `sequence_no` integer (`>= 0`), `object_key` text, `size_bytes` bigint, `sha256` varchar(64), `idempotency_key` varchar(128) nullable, `uploaded_at` timestamptz. Unique constraint `(session_id, sequence_no)`.
+
+### 12.3 `recording_bookmarks`
+`id` uuid PK, `session_id` FK `recording_sessions`, `timestamp_ms` integer (`>= 0`), `label` varchar(200), `created_by` FK `users`, `created_at` timestamptz.
+
+### 12.4 `extracted_frames`
+`id` uuid PK, `session_id` FK `recording_sessions`, `frame_seq` integer, `timestamp_ms` integer, `object_key` text, `sha256` varchar(64), `extraction_reason` varchar(32) (`INTERVAL`, `SCENE_CHANGE`, `BOOKMARK`), `processing_status` varchar(32), `extracted_at` timestamptz.
+
+### 12.5 `ocr_transcripts` & `transcript_entries`
+- `ocr_transcripts`: `id` uuid PK, `session_id` FK `recording_sessions` UNIQUE, `language_hint` varchar(16) nullable, `ocr_engine` varchar(64), `status` varchar(32), `created_at`, `updated_at`.
+- `transcript_entries`: `id` uuid PK, `transcript_id` FK `ocr_transcripts`, `frame_id` FK `extracted_frames` nullable, `sequence_no` integer, `timestamp_ms` integer, `sender_name` varchar(200) nullable, `visible_timestamp` varchar(120) nullable, `platform_indicator` varchar(64) nullable, `raw_ocr_text` text, `reviewed_text` text nullable, `confidence` numeric(4,3) nullable, `is_uncertain` boolean default false, `reviewed_by` FK `users` nullable, `reviewed_at` timestamptz nullable, `created_at` timestamptz.

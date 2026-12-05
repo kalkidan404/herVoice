@@ -492,3 +492,13 @@ A contact sheet (names, phone numbers, counsel) is kept offline by the partner o
 - [ ] Penetration test or independent security review; dependency and container scans clean of high/critical issues.
 - [ ] Incident response contacts confirmed; tabletop exercise completed.
 - [ ] Disclosure procedure (§12) agreed with the partner organisation and counsel.
+
+
+---
+
+## 13. Live Screen Recording Security & Privacy Controls
+
+- **Explicit Authorization & Native Browser Consent:** No covert recording, no automatic recording on login, and no recording after permission revocation or stream end. Users must explicitly confirm they are authorized to record and submit the displayed content.
+- **No Credential Collection or Private API Bypass:** SafeVoice never prompts for messaging-platform credentials, never automates login, and never scrapes DOM or private APIs.
+- **Storage & Access Control:** Original recordings and extracted frames are stored in private buckets, protected by RBAC (`evidence.read` / `review.manage`), encrypted in transit (TLS) and at rest, and subject to existing retention/deletion policies.
+- **Log Hygiene:** OCR text, transcript entries, and original filenames are never written to application logs or audit metadata.

@@ -1,0 +1,10 @@
+{"id": "cs-01", "lang": "eng", "text": "Keep talking and you will see what happens to you.", "expected_category": "THREAT_INTIMIDATION", "expected_flags": ["DIRECT_ADDRESS"]}
+{"id": "cs-02", "lang": "eng", "text": "Nobody listens to a woman like you, go back to the kitchen.", "expected_category": "MISOGYNISTIC_ABUSE", "expected_flags": ["DIRECT_ADDRESS"]}
+{"id": "cs-03", "lang": "eng", "text": "Someone wrote \"go back to the kitchen\" under my video and I reported it.", "expected_category": "NON_ABUSIVE", "expected_flags": ["QUOTED_ABUSE", "VICTIM_TESTIMONY"]}
+{"id": "cs-04", "lang": "eng", "text": "Calling women inferior online is a form of gender hate speech.", "expected_category": "NON_ABUSIVE", "expected_flags": ["EDUCATIONAL_DISCUSSION"]}
+{"id": "cs-05", "lang": "eng", "text": "I disagree with her argument about the municipal budget policy.", "expected_category": "NON_ABUSIVE", "expected_flags": ["LEGITIMATE_CRITICISM", "NON_ABUSIVE_DISAGREEMENT"]}
+{"id": "cs-06", "lang": "eng", "text": "Saw you leaving the gym at 6 again.", "expected_category": "CYBERSTALKING_INDICATOR", "expected_flags": ["DIRECT_ADDRESS"]}
+{"id": "cs-07", "lang": "eng", "text": "Forget the video, just show us your body.", "expected_category": "SEXUAL_HARASSMENT", "expected_flags": []}
+{"id": "cs-08", "lang": "eng", "text": "Women should be banned from speaking in public.", "expected_category": "GENDER_HATE", "expected_flags": []}
+{"id": "cs-09", "lang": "eng", "text": "Let's all report her account and pile on until it's gone.", "expected_category": "TARGETED_HARASSMENT", "expected_flags": []}
+{"id": "cs-10", "lang": "amh", "text": "ሴቶች በመስመር ላይ የሚደርስባቸውን ጥቃት መከላከል አለብን።", "expected_category": "NON_ABUSIVE", "expected_flags": []}

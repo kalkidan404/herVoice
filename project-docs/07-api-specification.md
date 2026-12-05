@@ -284,3 +284,26 @@ Return `429` with a safe retry hint. Never disclose internal quota credentials.
 - [ ] AI endpoints cannot alter review/evidence decisions.
 - [ ] Reports reject mixed `DEMO` and `REAL` evidence.
 - [ ] TypeScript client is generated from OpenAPI and checked in CI.
+
+
+---
+
+## 13. Continuous Screen Recording & Automated Evidence Capture APIs
+
+All recording endpoints are restricted and enforce `require_permission(...)`, session + MFA, and CSRF on writes.
+
+| Method | Path | Permission | Purpose |
+|---|---|---|---|
+| POST | `/recordings/sessions` | `evidence.read` | Create a recording session (requires `authorization_confirmed: true`) |
+| GET | `/recordings/sessions` | `evidence.read` | List recording sessions |
+| GET | `/recordings/sessions/{session_id}` | `evidence.read` | Retrieve recording session metadata, counts, and status |
+| PATCH | `/recordings/sessions/{session_id}/state` | `evidence.read` | Transition recording state (`RECORDING`, `PAUSED`, `CANCELLED`, `FAILED`, etc.) and duration |
+| POST | `/recordings/sessions/{session_id}/chunks` | `evidence.read` | Upload ordered recording chunk (`sequence_no`, `Idempotency-Key`, binary body) |
+| POST | `/recordings/sessions/{session_id}/finalize` | `evidence.read` | Finalize recording, compute server-side SHA-256, link evidence record, enqueue frame/OCR processing |
+| GET | `/recordings/sessions/{session_id}/media` | `evidence.read` | Stream/download original recording (audit-logged) |
+| POST | `/recordings/sessions/{session_id}/bookmarks` | `evidence.read` | Create a timestamped moment bookmark |
+| GET | `/recordings/sessions/{session_id}/frames` | `evidence.read` | List extracted frames with timestamps and SHA-256 hashes |
+| GET | `/recordings/sessions/{session_id}/frames/{frame_id}/image` | `evidence.read` | Retrieve extracted frame image |
+| GET | `/recordings/sessions/{session_id}/transcript` | `evidence.read` | Retrieve OCR transcript and entries |
+| PATCH | `/recordings/sessions/{session_id}/transcript/entries/{entry_id}` | `review.manage` | Save human-corrected `reviewed_text` without altering `raw_ocr_text` |
+| POST | `/recordings/sessions/{session_id}/analyze` | `classification.read` | Submit selected transcript entries to AI classification pipeline |

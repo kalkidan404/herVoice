@@ -228,3 +228,14 @@ Required tests:
 | Manual-capture evidence retention for non-API sources | Requires controller/legal review before real data |
 | Whether any additional connector is lawful/eligible | Not assumed; requires a change request |
 | Partner-approved purpose codes and staff conduct process | Required before real investigations |
+
+
+---
+
+## 9. Live Screen Recording (Primary Manual Capture Workflow)
+
+For platforms without an approved public API (Facebook, Telegram, Instagram, TikTok, or private/authorized messaging views), **Live Screen Recording** replaces static manual screenshots as the primary capture workflow, while retaining manual file uploads as a fallback:
+
+- **Explicit User Authorization:** Initiated only by an authorized user clicking **Start Live Capture** and confirming authorization, followed by the browser's native `getDisplayMedia()` source picker.
+- **No Automation / No Scraping:** No DOM scraping, no headless browser automation, no private API access, no credential collection, and no background recording after stream termination.
+- **Provenance:** Recorded sessions are tagged `LIVE_SCREEN_RECORDING` (distinct from `API_LIVE` and `DEMO`).
