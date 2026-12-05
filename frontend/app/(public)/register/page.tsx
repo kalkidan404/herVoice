@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Eye, EyeOff, ShieldCheck, UserPlus } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 
 interface RegisterResponse {
   user_id: string;
@@ -18,6 +19,7 @@ interface RegisterResponse {
 }
 
 export default function RegisterPage() {
+  const { t } = useI18n();
   const router = useRouter();
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
@@ -94,16 +96,16 @@ export default function RegisterPage() {
             <ShieldCheck className="h-3.5 w-3.5 text-[#6A93F8]" />
             <span>Private & Encrypted Account</span>
           </div>
-          <h1 className="text-2xl font-bold text-[#EEF6FF]">Create Your SafeVoice Account</h1>
+          <h1 className="text-2xl font-bold text-[#EEF6FF]">{t.auth.registerTitle}</h1>
           <p className="text-xs text-[var(--sv-ink-muted)] leading-relaxed">
-            You do not need to share personal experiences to create an account. Your privacy and safety come first.
+            {t.auth.registerSubtitle}
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
             <label htmlFor="reg-name" className="block text-xs font-semibold text-[#B8D4FF]">
-              Full name (or preferred display name)
+              {t.auth.fullNameLabel}
             </label>
             <input
               id="reg-name"
@@ -120,7 +122,7 @@ export default function RegisterPage() {
 
           <div className="space-y-1.5">
             <label htmlFor="reg-email" className="block text-xs font-semibold text-[#B8D4FF]">
-              Email address
+              {t.auth.emailLabel}
             </label>
             <input
               id="reg-email"
@@ -237,13 +239,13 @@ export default function RegisterPage() {
             className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--sv-primary)] py-2.5 text-sm font-bold text-[var(--sv-on-primary)] sv-glow hover:bg-[var(--sv-primary-hover)] disabled:opacity-50 transition"
           >
             <UserPlus className="h-4 w-4" />
-            {submitting ? "Creating account..." : "Create Account"}
+            {submitting ? t.auth.creatingAccount : t.auth.createAccountButton}
           </button>
 
           <div className="pt-2 border-t border-[var(--sv-border)] text-center text-xs text-[var(--sv-ink-muted)]">
-            Already have an account?{" "}
+            {t.auth.haveAccount}{" "}
             <Link href="/login" className="font-bold text-[var(--sv-primary)] hover:underline">
-              Sign In
+              {t.auth.signInLink}
             </Link>
           </div>
         </form>

@@ -2,10 +2,11 @@
 
 import React, { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { CheckCircle2, Download, Edit3, RefreshCw, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Clock, Download, Edit3, RefreshCw, Share2, ShieldCheck } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { AiDisclaimerLabel } from "@/components/ui/AiDisclaimerLabel";
 import { DemoBanner } from "@/components/ui/DemoBanner";
+import { registerQuickExitCleanup } from "@/components/ui/QuickExitButton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 
 interface ExtractedAccountItem {
@@ -186,17 +187,107 @@ export default function EvidenceDetailPage() {
   const [msgContent, setMsgContent] = useState("");
   const [msgTs, setMsgTs] = useState("");
 
+  // Timeline & Sharing states
+  const [timelineEvents, setTimelineEvents] = useState<
+    {
+      id: string;
+      sequence_no: number;
+      event_date_or_time: string | null;
+      is_time_uncertain: boolean;
+      origin: string;
+      ai_original_summary: string | null;
+      ai_pattern_flags: string[];
+      ai_confidence: number | null;
+      ai_uncertainty_note: string | null;
+      human_approved_summary: string | null;
+      human_approved_time: string | null;
+      review_status: string;
+    }[]
+  >([]);
+  const [aiLimitations, setAiLimitations] = useState<string>(
+    "AI can help identify patterns and organize information, but it may misunderstand context, coded language, sarcasm, cultural expressions, or incomplete conversations. Its suggestions are not proof or legal conclusions. You remain in control of reviewing, editing, and approving the information.",
+  );
+  const [editingTimelineId, setEditingTimelineId] = useState<string | null>(null);
+  const [tlEditText, setTlEditText] = useState("");
+  const [tlEditTime, setTlEditTime] = useState("");
+
+  const [shareLinks, setShareLinks] = useState<
+    { id: string; scope: string; expires_at: string; is_active: boolean; access_count: number }[]
+  >([]);
+  const [shareScope, setShareScope] = useState<"READ_METADATA" | "READ_WITH_FILES">("READ_METADATA");
+  const [shareMinutes, setShareMinutes] = useState(60);
+  const [newShareToken, setNewShareToken] = useState<string | null>(null);
+
   const refParam = params?.ref;
 
   const load = React.useCallback(async () => {
     if (!refParam) return;
-    const d = await apiFetch<EvidenceDetail>(`/evidence/${refParam}`);
+    const [d, tl, sh] = await Promise.all([
+      apiFetch<EvidenceDetail>(`/evidence/${refParam}`),
+      apiFetch<{ ai_limitations: string; events: typeof timelineEvents }>(`/evidence/${refParam}/timeline`).catch(() => null),
+      apiFetch<{ items: typeof shareLinks }>(`/evidence/${refParam}/shares`).catch(() => null),
+    ]);
     setEv(d);
+    if (tl) {
+      setTimelineEvents(tl.events);
+      if (tl.ai_limitations) setAiLimitations(tl.ai_limitations);
+    }
+    if (sh) setShareLinks(sh.items);
   }, [refParam]);
 
   useEffect(() => {
     load().catch(() => {});
   }, [load]);
+
+  useEffect(() => {
+    return registerQuickExitCleanup(() => {
+      setEv(null);
+      setTimelineEvents([]);
+      setShareLinks([]);
+      setNewShareToken(null);
+    });
+  }, []);
+
+  async function handleGenerateTimeline() {
+    if (!ev) return;
+    const tl = await apiFetch<{ ai_limitations: string; events: typeof timelineEvents }>(
+      `/evidence/${ev.evidence_ref}/timeline/generate`,
+      { method: "POST" },
+    );
+    setTimelineEvents(tl.events);
+    if (tl.ai_limitations) setAiLimitations(tl.ai_limitations);
+  }
+
+  async function handleReviewTimeline(eventId: string, action: "APPROVE" | "EDIT" | "REJECT") {
+    if (!ev) return;
+    await apiFetch(`/evidence/${ev.evidence_ref}/timeline/${eventId}`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        action,
+        human_approved_summary: action === "EDIT" ? tlEditText : undefined,
+        human_approved_time: action === "EDIT" && tlEditTime ? tlEditTime : undefined,
+      }),
+    });
+    setEditingTimelineId(null);
+    await load();
+  }
+
+  async function handleCreateShare(e: React.FormEvent) {
+    e.preventDefault();
+    if (!ev) return;
+    const res = await apiFetch<{ share_token: string }>(`/evidence/${ev.evidence_ref}/shares`, {
+      method: "POST",
+      body: JSON.stringify({ scope: shareScope, expires_in_minutes: shareMinutes }),
+    });
+    setNewShareToken(res.share_token);
+    await load();
+  }
+
+  async function handleRevokeShare(shareId: string) {
+    if (!ev) return;
+    await apiFetch(`/evidence/${ev.evidence_ref}/shares/${shareId}/revoke`, { method: "POST" });
+    await load();
+  }
 
   async function handleClaim() {
     if (!ev) return;
@@ -699,9 +790,185 @@ export default function EvidenceDetailPage() {
         </div>
       </section>
 
-      {/* 4. Human Review */}
+      {/* 4. Human-Reviewed AI Timeline */}
       <section className="rounded-xl border border-[var(--sv-border)] bg-[var(--sv-surface)] p-5 space-y-4">
-        <h2 className="text-sm font-bold uppercase text-[var(--sv-primary)]">4. Human Review Decision</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Clock className="h-4 w-4 text-[var(--sv-primary)]" />
+            <h2 className="text-sm font-bold uppercase text-[var(--sv-primary)]">4. Human-Reviewed Incident Timeline</h2>
+          </div>
+          <button
+            type="button"
+            onClick={handleGenerateTimeline}
+            className="rounded-lg border border-[var(--sv-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--sv-primary)] hover:bg-[var(--sv-surface-alt)]"
+          >
+            Generate AI Timeline Suggestions
+          </button>
+        </div>
+
+        <div className="rounded-lg border border-[var(--sv-border)] bg-[var(--sv-surface-alt)] p-3 text-xs leading-relaxed text-[var(--sv-ink-muted)]">
+          <strong className="text-[#EEF6FF]">AI Limitations:</strong> {aiLimitations}
+        </div>
+
+        {timelineEvents.length === 0 ? (
+          <p className="text-xs text-[var(--sv-ink-muted)]">No timeline events generated yet.</p>
+        ) : (
+          <div className="space-y-3">
+            {timelineEvents.map((evItem) => (
+              <div key={evItem.id} className="rounded-lg border border-[var(--sv-border)] bg-[var(--sv-bg)] p-3.5 text-xs space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-semibold">
+                    #{evItem.sequence_no} •{" "}
+                    {evItem.human_approved_time || evItem.event_date_or_time || "Timestamp unknown / uncertain"}{" "}
+                    <span className="ml-1 text-[10px] text-[var(--sv-ink-muted)]">
+                      ({evItem.origin} • Source: {ev.evidence_ref})
+                    </span>
+                  </div>
+                  <StatusBadge status={evItem.review_status} />
+                </div>
+
+                {evItem.ai_original_summary && (
+                  <div className="text-[var(--sv-ink-muted)]">
+                    <strong>AI Suggestion:</strong> {evItem.ai_original_summary}
+                  </div>
+                )}
+                {evItem.human_approved_summary && (
+                  <div className="text-[#EEF6FF]">
+                    <strong>Human-Reviewed Summary:</strong> {evItem.human_approved_summary}
+                  </div>
+                )}
+                {evItem.ai_uncertainty_note && (
+                  <div className="text-[11px] text-amber-200">{evItem.ai_uncertainty_note}</div>
+                )}
+
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => handleReviewTimeline(evItem.id, "APPROVE")}
+                    className="rounded border border-emerald-500/40 px-2.5 py-0.5 font-semibold text-emerald-300"
+                  >
+                    Approve
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingTimelineId(editingTimelineId === evItem.id ? null : evItem.id);
+                      setTlEditText(evItem.human_approved_summary || evItem.ai_original_summary || "");
+                      setTlEditTime(evItem.human_approved_time || evItem.event_date_or_time || "");
+                    }}
+                    className="rounded border border-[var(--sv-border)] px-2.5 py-0.5 font-semibold"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleReviewTimeline(evItem.id, "REJECT")}
+                    className="rounded border border-rose-500/40 px-2.5 py-0.5 font-semibold text-rose-300"
+                  >
+                    Reject
+                  </button>
+                </div>
+
+                {editingTimelineId === evItem.id && (
+                  <div className="space-y-2 pt-2 border-t border-[var(--sv-border)]">
+                    <input
+                      type="text"
+                      value={tlEditTime}
+                      onChange={(e) => setTlEditTime(e.target.value)}
+                      placeholder="Verified timestamp (leave blank if unknown)"
+                      className="w-full rounded border border-[var(--sv-border)] bg-[var(--sv-surface)] px-2.5 py-1 text-xs"
+                    />
+                    <textarea
+                      rows={2}
+                      value={tlEditText}
+                      onChange={(e) => setTlEditText(e.target.value)}
+                      className="w-full rounded border border-[var(--sv-border)] bg-[var(--sv-surface)] px-2.5 py-1 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleReviewTimeline(evItem.id, "EDIT")}
+                      className="rounded bg-[var(--sv-primary)] px-3 py-1 text-xs font-bold text-[var(--sv-on-primary)]"
+                    >
+                      Save Human Edit
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* 5. Scoped, Expiring Evidence Sharing */}
+      <section className="rounded-xl border border-[var(--sv-border)] bg-[var(--sv-surface)] p-5 space-y-4">
+        <div className="flex items-center gap-2">
+          <Share2 className="h-4 w-4 text-[var(--sv-primary)]" />
+          <h2 className="text-sm font-bold uppercase text-[var(--sv-primary)]">5. Controlled, Expiring Evidence Sharing</h2>
+        </div>
+        <p className="text-xs text-[var(--sv-ink-muted)]">
+          Evidence is private by default. Create a scoped, expiring share token (transmitted via header, never query URLs) and revoke access at any time.
+        </p>
+
+        <form onSubmit={handleCreateShare} className="flex flex-wrap items-center gap-3 text-xs">
+          <select
+            value={shareScope}
+            onChange={(e) => setShareScope(e.target.value as "READ_METADATA" | "READ_WITH_FILES")}
+            className="rounded-lg border border-[var(--sv-border)] bg-[var(--sv-bg)] px-3 py-1.5"
+          >
+            <option value="READ_METADATA">Metadata Only</option>
+            <option value="READ_WITH_FILES">Metadata + File Hashes</option>
+          </select>
+          <select
+            value={shareMinutes}
+            onChange={(e) => setShareMinutes(Number(e.target.value))}
+            className="rounded-lg border border-[var(--sv-border)] bg-[var(--sv-bg)] px-3 py-1.5"
+          >
+            <option value={30}>Expires in 30 minutes</option>
+            <option value={60}>Expires in 1 hour</option>
+            <option value={1440}>Expires in 24 hours</option>
+          </select>
+          <button
+            type="submit"
+            className="rounded-lg bg-[var(--sv-primary)] px-3.5 py-1.5 font-bold text-[var(--sv-on-primary)] sv-glow-sm"
+          >
+            Create Expiring Share Token
+          </button>
+        </form>
+
+        {newShareToken && (
+          <div className="rounded-lg border border-[#6A93F8]/45 bg-[var(--sv-bg)] p-3 text-xs space-y-1">
+            <div className="font-bold text-[#B8D4FF]">One-Time Share Token (copy now; stored hashed):</div>
+            <div className="font-mono break-all text-[#EEF6FF]">{newShareToken}</div>
+          </div>
+        )}
+
+        {shareLinks.length > 0 && (
+          <div className="space-y-2 text-xs">
+            {shareLinks.map((sl) => (
+              <div key={sl.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--sv-border)] bg-[var(--sv-bg)] px-3 py-2">
+                <div>
+                  <span className="font-semibold">{sl.scope}</span> • Expires {new Date(sl.expires_at).toLocaleString()} • Views: {sl.access_count}
+                </div>
+                {sl.is_active ? (
+                  <button
+                    type="button"
+                    onClick={() => handleRevokeShare(sl.id)}
+                    className="rounded border border-rose-500/40 px-2.5 py-0.5 font-semibold text-rose-300"
+                  >
+                    Revoke
+                  </button>
+                ) : (
+                  <span className="text-[var(--sv-ink-muted)]">Inactive / Revoked</span>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* 6. Human Review */}
+      <section className="rounded-xl border border-[var(--sv-border)] bg-[var(--sv-surface)] p-5 space-y-4">
+        <h2 className="text-sm font-bold uppercase text-[var(--sv-primary)]">6. Human Review Decision</h2>
         <form onSubmit={handleDecision} className="space-y-3 max-w-xl">
           <select
             value={decision}

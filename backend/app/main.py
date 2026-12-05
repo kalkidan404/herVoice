@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
+from app.config import get_settings
 from app.db import SessionLocal
 from app.routers import admin, assistant, auth, collection, evidence, public, recordings, reports_intake
 
@@ -20,9 +21,15 @@ def create_app() -> FastAPI:
         docs_url="/api/v1/docs",
     )
 
+    settings = get_settings()
+    allowed_origins = ["http://localhost:3000", "https://localhost"]
+    public_origin = settings.public_base_url.strip().rstrip("/")
+    if public_origin and public_origin not in allowed_origins:
+        allowed_origins.append(public_origin)
+
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["http://localhost:3000", "https://localhost"],
+        allow_origins=allowed_origins,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],

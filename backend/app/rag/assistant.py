@@ -26,8 +26,9 @@ _EMERGENCY_PATTERNS = [
 ]
 
 _SEXTORTION_PATTERNS = [
-    r"\b(sextortion|blackmail|extort|threatening to leak|leak my photos|intimate images|nude photos|demanding money)\b",
-    r"\bthreatening to (?:share|post|send|publish|release|expose)\b.{0,40}\b(?:photo|photos|picture|pictures|pic|pics|image|images|video|videos)\b",
+    r"\b(?:sextortion|blackmail(?:ing|ed|s)?|extort(?:ing|ed|ion|s)?|threatening to leak|leak my photos|demanding money)\b",
+    r"\b(?:naked|nude|intimate|private)\s+(?:photo|photos|picture|pictures|pic|pics|image|images|video|videos)\b",
+    r"\b(?:threaten(?:ing|ed|s)?|going)\s+to\s+(?:share|post|send|publish|release|expose|leak)\b.{0,40}\b(?:photo|photos|picture|pictures|pic|pics|image|images|video|videos|it|them)\b",
 ]
 
 _DISTRESS_PATTERNS = [
@@ -383,12 +384,201 @@ def _call_gemini_if_configured(sanitized_query: str, context_entries: list[Knowl
         return None
 
 
+_LOCALIZED_COPY: dict[str, dict[str, str]] = {
+    "am": {
+        "disclaimer": "እኔ የግንዛቤ ረዳት ነኝ፣ ጠበቃ ወይም ፖሊስ አይደለሁም። ውይይቶች አይቀመጡም።",
+        "emergency": (
+            "በአስቸኳይ አካላዊ አደጋ ላይ ከሆኑ እባክዎ አሁኑኑ እርዳታ ይጠይቁ።\n\n"
+            "• በኢትዮጵያ ውስጥ 991 (የኢትዮጵያ ፌዴራል ፖሊስ) ይደውሉ ወይም በአቅራቢያዎ ያለ የሚያምኑትን ሰው ያግኙ።\n"
+            "• SafeVoice የአደጋ ጊዜ አገልግሎት አይደለም፤ ስለዚህ መጀመሪያ ለአካላዊ ደህንነትዎ ቅድሚያ ይስጡ።"
+        ),
+        "crisis": (
+            "ይህ ሁኔታ እየደረሰብዎት በመሆኑ በጣም አዝናለሁ። እንዲህ ዓይነት ማስፈራሪያ አስደንጋጭ ሊሆን ይችላል፤ ጥፋቱ የእርስዎ አይደለም።\n\n"
+            "• ወዲያውኑ መልስ መስጠት አይጠበቅብዎትም።\n"
+            "• ተጨማሪ ፎቶዎችን፣ ገንዘብ ወይም የግል መረጃ አይላኩ።\n"
+            "• ደህንነቱ የተጠበቀ ከሆነ የማስፈራሪያ መልዕክቶችን እና የተጠቃሚ ስሞችን (@handle) በቅጽበታዊ ገጽ እይታ ያስቀምጡ።\n"
+            "• ከሚያምኑት ሰው ወይም ከድጋፍ ድርጅት ጋር ለመነጋገር ይሞክሩ።"
+        ),
+        "general": (
+            "የመስመር ላይ ትንኮሳ፣ ማስፈራሪያ ወይም የማንነት ስርቆት እያጋጠመዎት ከሆነ ብቻዎን አይደሉም።\n\n"
+            "• ለደህንነትዎ ቅድሚያ ይስጡ — መልስ መስጠት አያስፈልግም።\n"
+            "• ሳያግዱ በፊት የተጠቃሚ ስሞችን እና ቀኖችን የሚያሳዩ ቅጽበታዊ ገጽ እይታዎችን ያስቀምጡ።\n"
+            "• መለያውን ያግዱ/ሪፖርት ያድርጉ እና የይለፍ ቃልዎን እና ባለሁለት ደረጃ ማረጋገጫ (2FA) ያረጋግጡ።"
+        ),
+        "unknown": (
+            "ይቅርታ፣ የጠየቁትን ሐረግ በትክክል አልተረዳሁትም። እባክዎ በቀላል ቃላት ይግለጹት፤ ወይም ስለ መስመር ላይ ትንኮሳ፣ "
+            "ማስረጃ ማስቀመጥ እና የድጋፍ አገልግሎቶች ይጠይቁ።"
+        ),
+    },
+    "om": {
+        "disclaimer": "Ani gargaaraa hubannooti malee abukaatoo ykn poolisii miti. Haasaan hin kuufamu.",
+        "emergency": (
+            "Balaa qaamaa hatattamaa keessa yoo jiraatte, amma gargaarsa gaafadhu.\n\n"
+            "• Itoophiyaa keessatti 991 (Poolisii Federaalaa) bilbili ykn nama amantu bira jiru quunnami.\n"
+            "• SafeVoice tajaajila hatattamaa miti; dursa nageenya qaamaa keetiif kenni."
+        ),
+        "crisis": (
+            "Haalli kun si mudachuu isaaf baay'ee gadda. Doorsisni akkasii nama sodaachisa; dogoggorri kan kee miti.\n\n"
+            "• Hatattamaan deebii kennuun sirra hin jiru.\n"
+            "• Suuraa dabalataa, maallaqa ykn odeeffannoo dhuunfaa hin ergin.\n"
+            "• Yoo nagaa ta'e, ergaa doorsisaa fi maqaa fayyadamaa (@handle) iskiriiniin olkaa'i.\n"
+            "• Nama amantu ykn dhaabbata deeggarsaa haasofsiisuuf yaali."
+        ),
+        "general": (
+            "Doorsisa ykn miidhaan interneetii si mudachaa jiraannan kophaa miti.\n\n"
+            "• Dursa nageenya keetiif kenni — deebii kennuun dirqama miti.\n"
+            "• Osoo hin cufin dura iskiriinii maqaa fayyadamaa fi guyyaa mul'isu olkaa'i.\n"
+            "• Akkaawunticha cufi/gabaasi, akkasumas 2FA bani."
+        ),
+        "unknown": (
+            "Dhiifama, gaaffii kana guutummaatti hin hubanne. Maaloo jechoota salphaan ibsi, ykn waa'ee doorsisa interneetii fi ragaa eeguu gaafadhu."
+        ),
+    },
+    "ti": {
+        "disclaimer": "ኣነ ሓጋዚ ኣፍልጦ እየ፣ ጠበቓ ወይ ፖሊስ ኣይኮንኩን። ዝርርባት ኣይዕቀቡን።",
+        "emergency": (
+            "ኣብ ህጹጽ ኣካላዊ ሓደጋ እንተሃሊኻ ብቕጽበት ሓገዝ ርኸብ።\n\n"
+            "• ኣብ ኢትዮጵያ 991 (ፖሊስ) ደውል ወይ ኣብ ጥቓኻ ንዘሎ እሙን ሰብ ኣዘራርብ።\n"
+            "• SafeVoice ናይ ህጹጽ እዋን ኣገልግሎት ስለዘይኮነ ቀዳምነት ንኣካላዊ ድሕንነትካ ሃብ።"
+        ),
+        "crisis": (
+            "እዚ ኩነታት ስለዘጋጠመካ ብጣዕሚ ይሓዝን። ከምዚ ዓይነት ምፍርራሕ የጨንቕ እዩ፤ ጥፍኣት ናትካ ኣይኮነን።\n\n"
+            "• ብቕጽበት ምላሽ ምሃብ ኣየድልየካን።\n"
+            "• ተወሳኺ ስእልታት፣ ገንዘብ ወይ ውልቃዊ ሓበሬታ ኣይትስደድ።\n"
+            "• ውሑስ እንተኾይኑ ናይ ምፍርራሕ መልእኽትታትን ኣካውንት (@handle) ብስእሊ ገጽ ዓቅብ።"
+        ),
+        "general": (
+            "ኣብ መስመር ምፍርራሕ ወይ ምስራቕ መንነት እንተጋጢሙካ በይንኻ ኣይኮንካን።\n\n"
+            "• ቅድሚ ምዕጻውካ ስእሊ ገጽ (username + timestamp) ዓቅብ።\n"
+            "• ነቲ ኣካውንት ዕጾ/ጸብጻብ ግበር፣ 2FA እውን ኣንቅሕ።"
+        ),
+        "unknown": (
+            "ይቕሬታ፣ ነዚ ሓረግ ብንጹር ኣይተረዳእኩዎን። በጃኻ ብቀሊል ቃላት ግለጾ ወይ ብዛዕባ ድሕንነት መስመር ሕተት።"
+        ),
+    },
+    "so": {
+        "disclaimer": "Waxaan ahay kaaliye wacyigelin, ma ahi qareen ama booliis. Wadahadallada lama kaydiyo.",
+        "emergency": (
+            "Haddii aad ku jirto khatar jireed oo degdeg ah, fadlan hadda caawimo raadso.\n\n"
+            "• Itoobiya gudaheeda wac 991 (Booliska) ama la xiriir qof aad ku kalsoon tahay.\n"
+            "• SafeVoice ma aha adeeg degdeg ah; marka hore mudnaanta sii badbaadadaada."
+        ),
+        "crisis": (
+            "Waan ka xumahay inaad xaaladdan wajahayso. Hanjabaadda noocaas ahi waa mid argagax leh, adiguna khalad ma lihid.\n\n"
+            "• Uma baahnid inaad isla markiiba u jawaabto.\n"
+            "• Ha dirin sawirro dheeraad ah, lacag, ama xog gaar ah.\n"
+            "• Haddii ay ammaan tahay, kaydi sawirrada hanjabaadda iyo magaca akoonka (@handle).\n"
+            "• La hadal qof aad ku kalsoon tahay ama hay'ad taageero."
+        ),
+        "general": (
+            "Haddii lagugu hayo hanjabaad ama iska dhigid khadka ah, keli ma tihid.\n\n"
+            "• Kahor intaadan xannibin, kaydi sawir shaashad oo muujinaya magaca akoonka iyo taariikhda.\n"
+            "• Xannib oo ka warbixi akoonka, una shid 2FA akoonkaaga."
+        ),
+        "unknown": (
+            "Waan ka xumahay, si buuxda uma fahmin weedhaas. Fadlan ku qor erayo fudud ama weydii badbaadada khadka."
+        ),
+    },
+    "aa": {
+        "disclaimer": "Anu oobbiya cato kinniyo, abukaato hinnaay poolis hinniyo. Walal ma dacrisima.",
+        "emergency": (
+            "Sissik xagar qaraarat tanik, away qokol esser.\n\n"
+            "• Itoophiya addat 991 (Poolis) bilbil hinnaay ku amaan mara quunnam.\n"
+            "• SafeVoice sissik cato hinna; naharal ku nagaane doorit."
+        ),
+        "crisis": (
+            "Ta caalat koh gexemah qajabtiyo. Ta fayxi sinni adiga dibuk koh ma geximta, dambi ku xaq hinna.\n\n"
+            "• Away gacsa ruubtam koh ma faxximta.\n"
+            "• Ossotinah muuciso hinnaay lakqo ma rubin.\n"
+            "• Nagaane tekkeek, muuciso kee @migaq dacris."
+        ),
+        "general": (
+            "Intarneetil adiga gexak dibuk hinno. Nagaane doorit, @migaq kee ayro muuciso dacris, akkaawunti alif kee 2FA fak."
+        ),
+        "unknown": (
+            "Qafwa, ta qangara ma hubinno. Sahla qangarat esser hinnaay nagaane giti esser."
+        ),
+    },
+}
+
+
+def _detect_locale(query: str, requested_locale: str) -> str:
+    if requested_locale in ("am", "om", "ti", "so", "aa"):
+        return requested_locale
+    # Auto-detect Ethiopic script if user typed Amharic/Tigrinya while UI was English
+    if re.search(r"[\u1200-\u137F]", query):
+        if any(w in query for w in ("ኣብ", "ብዛዕባ", "እንተ", "ኣይኮን", "ሓገዝ")):
+            return "ti"
+        return "am"
+    lower = query.lower()
+    if any(w in lower for w in ("maaltu", "akkam", "gargaarsa", "ragaa", "interneetii", "doorsisa")):
+        return "om"
+    if any(w in lower for w in ("maxaa", "caawimo", "sawir", "caddayn", "khadka", "hanjabaad")):
+        return "so"
+    if any(w in lower for w in ("nagaane", "qokol", "akkaawunti", "muuciso")):
+        return "aa"
+    return "en"
+
+
 def answer_public_query(
     db: Session,
     query: str,
     history: list[dict[str, str]] | None = None,
+    locale: str = "en",
 ) -> dict[str, Any]:
     sanitized = redact_pii(query.strip())
+    eff_locale = _detect_locale(sanitized, locale)
+    if eff_locale in _LOCALIZED_COPY:
+        loc_copy = _LOCALIZED_COPY[eff_locale]
+        disclaimer = loc_copy["disclaimer"]
+        if is_emergency_query(sanitized) or any(w in sanitized.lower() for w in ("991", "አደጋ", "ሓደጋ", "khatar", "balaa")):
+            return {
+                "mode": "emergency",
+                "provider_mode": "fixed_safety_protocol",
+                "locale": eff_locale,
+                "answer": loc_copy["emergency"],
+                "citations": [{"type": "resource", "title": "Support Directory", "slug": "/support"}],
+                "suggested_resources": [],
+                "disclaimer": disclaimer,
+            }
+        if is_sextortion_query(sanitized) or any(
+            w in sanitized.lower() for w in ("ፎቶ", "ማስፈራሪያ", "ስእሊ", "sawir", "hanjabaad", "suuraa", "doorsisa", "muuciso")
+        ):
+            return {
+                "mode": "crisis_support",
+                "provider_mode": "retrieval_knowledge_assistant",
+                "locale": eff_locale,
+                "answer": loc_copy["crisis"],
+                "citations": [
+                    {"type": "resource", "title": "Support Directory", "slug": "/support"},
+                    {"type": "guide", "title": "Digital Safety Guides", "slug": "/safety"},
+                ],
+                "suggested_resources": [],
+                "disclaimer": disclaimer,
+            }
+        if len(sanitized) < 4 or sanitized.lower() in ("???", "test"):
+            return {
+                "mode": "standard",
+                "provider_mode": "retrieval_knowledge_assistant",
+                "locale": eff_locale,
+                "answer": loc_copy["unknown"],
+                "citations": [{"type": "topic", "title": "Learn", "slug": "/learn"}],
+                "suggested_resources": [],
+                "disclaimer": disclaimer,
+            }
+        return {
+            "mode": "standard",
+            "provider_mode": "retrieval_knowledge_assistant",
+            "locale": eff_locale,
+            "answer": loc_copy["general"],
+            "citations": [
+                {"type": "topic", "title": "Learn", "slug": "/learn"},
+                {"type": "guide", "title": "Digital Safety Guides", "slug": "/safety"},
+                {"type": "resource", "title": "Support Directory", "slug": "/support"},
+            ],
+            "suggested_resources": [],
+            "disclaimer": disclaimer,
+        }
     disclaimer = "I am an AI awareness assistant, not a lawyer or the police. Conversations are not stored."
 
     # 1. Immediate physical danger / self-harm bypasses LLM & lengthy explanations
@@ -429,14 +619,19 @@ def answer_public_query(
     # 3. Sextortion / intimate-image crisis guidance
     if is_sextortion_query(sanitized):
         sextortion_answer = (
-            "I'm sorry you're dealing with this. Being threatened like that can be frightening, "
-            "and you don't deserve to be put in this position.\n\n"
-            "You don't have to respond to the person immediately. Here are some practical options at your own pace:\n"
-            "• Do not pay, negotiate, or send additional images or personal details—paying rarely stops blackmail.\n"
-            "• If it feels safe, preserve screenshots of the threats, account handles, and any demands before blocking.\n"
-            "• You can choose whether to report the account on the platform, step away from the chat, or both—there is no pressure.\n"
-            "• If you feel comfortable, consider reaching out to someone you trust or a confidential support service so you don't have to handle this alone.\n\n"
-            "Are you in immediate danger right now, or is the person threatening you online?"
+            "I'm really sorry this is happening to you. It is completely understandable to feel frightened or overwhelmed "
+            "when someone has your intimate pictures and is threatening to share them.\n\n"
+            "First, please remember: **this is not your fault. You haven't done anything to deserve being threatened or blackmailed.** "
+            "The responsibility belongs to the person threatening you. What you're experiencing is often called sextortion or online sexual blackmail.\n\n"
+            "Here are a few things you can consider right now:\n"
+            "1. **You don't have to give in to their demands.** Do not pay them, send more pictures, or comply with further demands—paying does not guarantee they will stop.\n"
+            "2. **Preserve what you can.** If it's safe to do so, save screenshots of their threats, usernames, account details, messages, and payment demands without confronting them.\n"
+            "3. **Give yourself some distance.** You can stop responding, and consider blocking or reporting the account once you've safely preserved relevant evidence.\n"
+            "4. **Protect your accounts.** If you think they might have access, change your passwords, enable two-factor authentication (2FA), and check recovery settings.\n"
+            "5. **You don't have to face this alone.** Consider reaching out to someone you trust or exploring the SafeVoice Support Directory.\n\n"
+            "You don't need to explain how the pictures were obtained or share them here to deserve help.\n\n"
+            "**Are they threatening to share your pictures right now, or have they already shared them?** "
+            "We can take this one step at a time. You don't have to figure everything out at once."
         )
         if not any("/learn/sextortion-and-blackmail" in c["slug"] for c in citations):
             citations.insert(0, {"type": "topic", "title": "Sextortion & Online Blackmail", "slug": "/learn/sextortion-and-blackmail"})

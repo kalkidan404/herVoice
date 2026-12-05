@@ -5,6 +5,7 @@ import Link from "next/link";
 import { RotateCcw, Send, Trash2 } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { EmergencyCard } from "@/components/ui/EmergencyCard";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 
 interface AssistantResponse {
   mode: "standard" | "emergency" | "crisis_support";
@@ -30,6 +31,7 @@ const STARTER_QUESTIONS = [
 ];
 
 export default function AssistantPage() {
+  const { locale, t } = useI18n();
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState<ChatTurn[]>([]);
@@ -56,7 +58,7 @@ export default function AssistantPage() {
     try {
       const res = await apiFetch<AssistantResponse>("/assistant/chat", {
         method: "POST",
-        body: JSON.stringify({ query: trimmed, locale: "en", history }),
+        body: JSON.stringify({ query: trimmed, locale, history }),
       });
       setMessages((prev) => [...prev, { role: "assistant", data: res }]);
     } catch (err) {
@@ -89,10 +91,9 @@ export default function AssistantPage() {
       <title>Help — SafeVoice</title>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">AI Awareness Assistant</h1>
+          <h1 className="text-3xl font-bold">{t.assistant.title}</h1>
           <p className="mt-1 text-xs text-[var(--sv-ink-muted)]">
-            I am an AI awareness assistant, not a lawyer or the police. Conversations are not stored. Do not share
-            names, phone numbers, or addresses.
+            {t.assistant.disclaimer}
           </p>
         </div>
         {messages.length > 0 && (
@@ -191,7 +192,7 @@ export default function AssistantPage() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           maxLength={2000}
-          placeholder="Ask a question (e.g., What is sextortion? How do I stay safe on Telegram?)..."
+          placeholder={t.assistant.placeholder}
           className="flex-1 rounded-xl border border-[var(--sv-border)] bg-[var(--sv-surface)] px-4 py-2.5 text-sm"
         />
         <button
@@ -199,7 +200,7 @@ export default function AssistantPage() {
           disabled={loading || !query.trim()}
           className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--sv-primary)] px-4 py-2.5 text-sm font-semibold text-[var(--sv-on-primary)] sv-glow hover:bg-[var(--sv-primary-hover)] disabled:opacity-50 transition"
         >
-          <Send className="h-4 w-4" /> Send
+          <Send className="h-4 w-4" /> {t.assistant.send}
         </button>
       </form>
     </div>

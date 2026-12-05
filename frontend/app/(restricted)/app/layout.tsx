@@ -17,6 +17,7 @@ import { SafeVoiceLogo } from "@/components/brand/SafeVoiceLogo";
 import { QuickExitButton } from "@/components/ui/QuickExitButton";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { apiFetch } from "@/lib/api-client";
+import { LanguageSwitcher } from "@/lib/i18n/I18nProvider";
 
 const NAV_ITEMS = [
   { href: "/app", label: "Dashboard", icon: LayoutDashboard, perm: null },
@@ -96,6 +97,7 @@ export default function RestrictedAppLayout({ children }: { children: React.Reac
               <div className="text-[10px] text-[var(--sv-ink-muted)] truncate">{userInfo.email}</div>
             </div>
           )}
+          <LanguageSwitcher />
           <ThemeToggle />
           <button
             type="button"

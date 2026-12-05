@@ -536,6 +536,7 @@ def run_extraction_for_evidence(
     ocr_engine: Optional[OcrEngine] = None,
     actor_user_id: Optional[uuid.UUID] = None,
     is_retry: bool = False,
+    language_hint: Optional[str] = None,
 ) -> EvidenceExtractionJob:
     settings = get_settings()
     now = datetime.now(timezone.utc)
@@ -619,7 +620,7 @@ def run_extraction_for_evidence(
         if hasattr(engine, "is_available") and not engine.is_available():  # type: ignore[attr-defined]
             raise RuntimeError(f"OCR engine '{engine.name}' is not available on this host")
 
-        raw_text, blocks, overall_conf = extract_ocr_blocks(engine, raw_img)
+        raw_text, blocks, overall_conf = extract_ocr_blocks(engine, raw_img, language_hint=language_hint)
         job.ocr_engine = engine.name
         job.raw_ocr_text = raw_text
         job.ocr_blocks_json = json.dumps(
@@ -733,7 +734,14 @@ def run_extraction_for_evidence(
             )
 
         has_entities = bool(parsed.accounts or parsed.messages or parsed.platform_name or parsed.visible_url)
-        if not raw_text.strip():
+        ethiopic_unsupported = language_hint in ("am", "ti") and engine.name == "windows_ocr"
+        if ethiopic_unsupported and not re.search(r"[\u1200-\u137F]", raw_text or ""):
+            job.status = "PARTIALLY_COMPLETED"
+            job.error_message = (
+                f"Ethiopic OCR language pack ({language_hint}) is not installed on this host; "
+                "original screenshot preserved safely without fabricating Ethiopic text."
+            )
+        elif not raw_text.strip():
             job.status = "PARTIALLY_COMPLETED"
             job.error_message = "No readable text detected in screenshot"
         elif not has_entities or (overall_conf is not None and overall_conf < 0.65):

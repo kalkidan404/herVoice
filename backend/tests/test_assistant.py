@@ -82,8 +82,18 @@ def test_assistant_crisis_and_emergency_handling(client: TestClient):
     assert r_pic.status_code == 200
     d_pic = r_pic.json()
     assert d_pic["mode"] == "crisis_support"
-    assert "sorry you're dealing with this" in d_pic["answer"].lower()
-    assert "immediate danger" in d_pic["answer"].lower()
+    assert "sorry this is happening to you" in d_pic["answer"].lower()
+    assert "not your fault" in d_pic["answer"].lower()
+
+    # 6c. Morphological variants and phrasing ("naked pictures", "blackmailing")
+    r_naked = client.post(
+        "/api/v1/assistant/chat",
+        json={"query": "Someone has my naked pictures and is blackmailing me."},
+    )
+    assert r_naked.status_code == 200
+    d_naked = r_naked.json()
+    assert d_naked["mode"] == "crisis_support"
+    assert "not your fault" in d_naked["answer"].lower()
 
 
 def test_assistant_gemini_fallbacks_and_db_resilience(client: TestClient, monkeypatch):

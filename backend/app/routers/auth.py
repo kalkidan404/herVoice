@@ -180,13 +180,83 @@ def reset_password(body: ResetPasswordRequest, request: Request, db: Session = D
 
 
 @router.post("/auth/login")
-def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)):
+def login(body: LoginRequest, request: Request, response: Response, db: Session = Depends(get_db)):
     req_id = getattr(request.state, "request_id", "unknown")
     client_ip = request.client.host if request.client else "unknown"
     auth_service.enforce_rate_limit("login", client_ip, max_requests=15, window_seconds=60)
     user, challenge_token = auth_service.authenticate_password(
         db, email=body.email, password=body.password, request_id=req_id, client_ip=client_ip
     )
+    roles, perms = auth_service.get_user_permissions(db, user.id)
+    is_basic_member_without_mfa = (not user.mfa_enabled) and set(roles).issubset({"member"})
+    if is_basic_member_without_mfa:
+        from datetime import timedelta
+        from app.models.identity import MfaChallenge
+        from app.security.crypto import hmac_digest
+
+        now = datetime.now(timezone.utc)
+        chal = db.scalar(select(MfaChallenge).where(MfaChallenge.token_hash == hmac_digest(challenge_token)))
+        if chal is not None:
+            chal.used_at = now
+        user.last_login_at = now
+        raw_session = generate_token(32)
+        raw_csrf = generate_token(24)
+        settings = get_settings()
+        ttl_hours = 168 if body.remember_me else settings.session_absolute_hours
+        db.add(
+            UserSession(
+                user_id=user.id,
+                token_hash=hmac_digest(raw_session),
+                csrf_token_hash=hmac_digest(raw_csrf),
+                mfa_verified=True,
+                ip_hmac=hmac_digest(client_ip) if client_ip else None,
+                expires_at=now + timedelta(hours=ttl_hours),
+                last_seen_at=now,
+            )
+        )
+        audit_service.record(
+            db,
+            action="auth.login_succeeded",
+            object_type="user",
+            object_ref=str(user.id),
+            actor_user_id=user.id,
+            request_id=req_id,
+            client_ip=client_ip,
+        )
+        db.commit()
+        response.set_cookie(
+            key=auth_service.SESSION_COOKIE,
+            value=raw_session,
+            httponly=True,
+            secure=settings.cookie_secure,
+            samesite="lax",
+            path="/",
+        )
+        response.set_cookie(
+            key=auth_service.CSRF_COOKIE,
+            value=raw_csrf,
+            httponly=False,
+            secure=settings.cookie_secure,
+            samesite="lax",
+            path="/",
+        )
+        return {
+            "mfa_required": False,
+            "mfa_enrolled": False,
+            "remember_me": body.remember_me,
+            "user": {
+                "id": str(user.id),
+                "email": user.email_norm,
+                "display_name": user.display_name,
+                "email_verified": user.email_verified,
+                "onboarding_completed": user.onboarding_completed,
+                "mfa_enabled": user.mfa_enabled,
+                "roles": roles,
+                "permissions": sorted(perms),
+            },
+            "csrf_token": raw_csrf,
+        }
+
     return {
         "mfa_required": True,
         "challenge_token": challenge_token,

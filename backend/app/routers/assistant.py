@@ -42,7 +42,7 @@ class HistoryTurn(StrictModel):
 
 class AssistantChatRequest(StrictModel):
     query: str = Field(min_length=1, max_length=2000)
-    locale: str = Field(default="en", pattern="^(en|am)$")
+    locale: str = Field(default="en", pattern="^(en|am|om|ti|so|aa)$")
     history: list[HistoryTurn] = Field(default_factory=list, max_length=12)
 
 
@@ -54,7 +54,7 @@ def assistant_health():
         "status": "ok",
         "provider_mode": "gemini_grounded" if llm_configured else "retrieval_knowledge_assistant",
         "llm_configured": llm_configured,
-        "supported_locales": ["en", "am"],
+        "supported_locales": ["en", "am", "om", "ti", "so", "aa"],
         "persistence": False,
     }
 
@@ -64,4 +64,4 @@ def assistant_chat(body: AssistantChatRequest, request: Request, db: Session = D
     client_ip = request.client.host if request.client else "unknown"
     _check_rate_limit(client_ip)
     history_dicts = [{"role": h.role, "content": h.content} for h in body.history]
-    return answer_public_query(db, body.query, history=history_dicts)
+    return answer_public_query(db, body.query, history=history_dicts, locale=body.locale)

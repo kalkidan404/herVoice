@@ -31,6 +31,7 @@ import { AiDisclaimerLabel } from "@/components/ui/AiDisclaimerLabel";
 import { DemoBanner } from "@/components/ui/DemoBanner";
 import { registerQuickExitCleanup } from "@/components/ui/QuickExitButton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 
 interface IncidentOption {
   id: string;
@@ -100,6 +101,7 @@ interface AiAnalysisResult {
 }
 
 export function LiveCaptureStudio({ incidentId: initialIncidentId }: { incidentId?: string }) {
+  const { locale, t } = useI18n();
   const [supported, setSupported] = useState(true);
   const [authorized, setAuthorized] = useState(false);
   const [incidents, setIncidents] = useState<IncidentOption[]>([]);
@@ -168,8 +170,8 @@ export function LiveCaptureStudio({ incidentId: initialIncidentId }: { incidentI
   useEffect(() => {
     return registerQuickExitCleanup(() => {
       try {
-        if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
-          mediaRecorderRef.current.stop();
+        if (recorderRef.current && recorderRef.current.state !== "inactive") {
+          recorderRef.current.stop();
         }
       } catch {
         // Ignore recorder stop errors during emergency exit
@@ -178,9 +180,13 @@ export function LiveCaptureStudio({ incidentId: initialIncidentId }: { incidentI
         streamRef.current.getTracks().forEach((t) => t.stop());
         streamRef.current = null;
       }
-      if (frameTimerRef.current) {
-        clearInterval(frameTimerRef.current);
-        frameTimerRef.current = null;
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+      if (frameSamplerRef.current) {
+        clearInterval(frameSamplerRef.current);
+        frameSamplerRef.current = null;
       }
       setPendingShot((prev) => {
         if (prev?.previewUrl) URL.revokeObjectURL(prev.previewUrl);
@@ -346,6 +352,7 @@ export function LiveCaptureStudio({ incidentId: initialIncidentId }: { incidentI
       const params = new URLSearchParams({
         captured_at: pendingShot.capturedAt,
         source_type: pendingShot.sourceType,
+        language_hint: locale,
       });
       if (selectedIncidentId) params.set("incident_id", selectedIncidentId);
 
@@ -765,13 +772,13 @@ export function LiveCaptureStudio({ incidentId: initialIncidentId }: { incidentI
         </div>
       )}
 
-      {/* Prominent 3-Action Capture Bar */}
+      {/* Primary Simple Screenshot Capture Card */}
       <div className="rounded-2xl sv-gradient-hero p-6 text-white space-y-4 shadow-md">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h2 className="text-xl font-bold text-white">Capture & Preserve Evidence</h2>
-            <p className="text-xs text-[var(--sv-on-primary)] sv-glow-sm hover:bg-[var(--sv-primary-hover)]">
-              Take an instant screenshot at any time, start a continuous screen recording, or open the Evidence Vault.
+          <div className="space-y-1.5 max-w-xl">
+            <h2 className="text-2xl font-bold text-[#EEF6FF]">{t.capture.title}</h2>
+            <p className="text-sm text-[#B8D4FF] leading-relaxed">
+              {t.capture.subtitle}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -779,46 +786,43 @@ export function LiveCaptureStudio({ incidentId: initialIncidentId }: { incidentI
               type="button"
               onClick={handleTakeScreenshot}
               disabled={!supported}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#6A93F8] px-5 py-2.5 text-sm font-bold text-[#090E21] sv-glow hover:bg-[#84A6FF] disabled:opacity-50 transition"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#6A93F8] px-6 py-3 text-sm font-bold text-[#090E21] sv-glow hover:bg-[#84A6FF] disabled:opacity-50 transition"
             >
-              <Camera className="h-4 w-4" /> Take Screenshot
+              <Camera className="h-4 w-4" /> {t.capture.takeScreenshot}
             </button>
-            <a
-              href="#continuous-recording"
-              className="inline-flex items-center gap-2 rounded-xl border border-[#6A93F8]/45 bg-[#15224B]/70 px-4 py-2.5 text-sm font-semibold text-[#EEF6FF] hover:border-[#6A93F8] sv-glow-sm transition"
-            >
-              <Play className="h-4 w-4" /> Start Recording
-            </a>
             <a
               href="#evidence-vault"
               onClick={() => refreshVault()}
               className="inline-flex items-center gap-2 rounded-xl border border-[#6A93F8]/35 bg-[#090E21]/55 px-4 py-2.5 text-sm font-semibold text-[#B8D4FF] hover:border-[#6A93F8] hover:text-[#EEF6FF] transition"
             >
-              <Archive className="h-4 w-4" /> Open Evidence Vault ({vaultItems.length})
+              <Archive className="h-4 w-4" /> {t.capture.vaultTitle} ({vaultItems.length})
             </a>
           </div>
         </div>
+        <p className="text-[11px] text-[#B8D4FF]/80">{t.capture.quickExitNote}</p>
 
-        {/* Case / Incident Selector */}
-        <div className="pt-2 border-t border-[#6A93F8]/25 flex flex-wrap items-center gap-3">
-          <label htmlFor="case-select" className="text-xs font-bold text-[#B8D4FF]">
-            Target Case:
-          </label>
-          <select
-            id="case-select"
-            value={selectedIncidentId}
-            onChange={(e) => setSelectedIncidentId(e.target.value)}
-            disabled={state === "RECORDING" || state === "PAUSED"}
-            className="rounded-lg border border-[#6A93F8]/40 bg-[#090E21]/80 px-3 py-1.5 text-xs text-[#EEF6FF]"
-          >
-            <option value="">Standalone Evidence (no case linked)</option>
-            {incidents.map((inc) => (
-              <option key={inc.id} value={inc.id}>
-                {inc.public_ref} — {inc.incident_type} ({inc.status})
-              </option>
-            ))}
-          </select>
-        </div>
+        {/* Optional Case Association */}
+        {incidents.length > 0 && (
+          <div className="pt-2 border-t border-[#6A93F8]/25 flex flex-wrap items-center gap-3">
+            <label htmlFor="case-select" className="text-xs font-semibold text-[#B8D4FF]">
+              Link to case (optional):
+            </label>
+            <select
+              id="case-select"
+              value={selectedIncidentId}
+              onChange={(e) => setSelectedIncidentId(e.target.value)}
+              disabled={state === "RECORDING" || state === "PAUSED"}
+              className="rounded-lg border border-[#6A93F8]/40 bg-[#090E21]/80 px-3 py-1.5 text-xs text-[#EEF6FF]"
+            >
+              <option value="">Standalone Evidence</option>
+              {incidents.map((inc) => (
+                <option key={inc.id} value={inc.id}>
+                  {inc.public_ref} — {inc.incident_type}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
       {/* Instant Screenshot Confirmation Preview */}
@@ -1097,9 +1101,14 @@ export function LiveCaptureStudio({ incidentId: initialIncidentId }: { incidentI
                       Captured: {new Date(item.created_at).toLocaleString()}
                     </div>
                     {(primaryImage?.sha256 || item.manifest_sha256) && (
-                      <div className="font-mono text-[10px] text-[var(--sv-ink-muted)] truncate">
-                        SHA-256: {(primaryImage?.sha256 || item.manifest_sha256 || "").slice(0, 20)}...
-                      </div>
+                      <details className="text-[10px] text-[var(--sv-ink-muted)]">
+                        <summary className="cursor-pointer font-semibold text-[#B8D4FF]">
+                          {t.capture.technicalDetails}
+                        </summary>
+                        <div className="mt-1 font-mono break-all">
+                          SHA-256: {primaryImage?.sha256 || item.manifest_sha256}
+                        </div>
+                      </details>
                     )}
                     {item.extraction_summary && (
                       <div className="rounded-lg bg-[var(--sv-surface)] border border-[var(--sv-border)] p-2 space-y-1 text-[11px]">

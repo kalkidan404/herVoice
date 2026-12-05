@@ -303,6 +303,7 @@ async def create_instant_screenshot_evidence(
     incident_id: Optional[uuid.UUID] = Query(default=None),
     captured_at: Optional[str] = Query(default=None),
     source_type: Optional[str] = Query(default="screen_capture"),
+    language_hint: Optional[str] = Query(default=None),
     idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key"),
     ctx: auth_service.AuthContext = Depends(auth_service.require_permission("evidence.read")),
     db: Session = Depends(get_db),
@@ -401,6 +402,7 @@ async def create_instant_screenshot_evidence(
             source_kind="INSTANT_SCREENSHOT",
             image_bytes=data,
             actor_user_id=ctx.user.id,
+            language_hint=language_hint,
         )
         extraction_summary = {
             "job_id": str(job.id),
@@ -1453,10 +1455,19 @@ def generate_evidence_timeline(
     if messages:
         for idx, msg in enumerate(messages, start=1):
             text = (msg.corrected_message_content or msg.message_content or "").strip()
-            res = pipeline.classify(ClassifyInput(text=text or "No readable text"))
+            res = pipeline.classify(
+                [
+                    ClassifyInput(
+                        content_item_id=ev.content_item_id or ev.id,
+                        snapshot_id=ev.snapshot_id or ev.id,
+                        platform=(msg.platform_indicator or "unknown").lower(),
+                        text=text or "No readable text",
+                    )
+                ]
+            )[0]
             vis_time = msg.corrected_visible_timestamp or msg.visible_timestamp
             sender = msg.corrected_sender_label or msg.sender_label or "Unknown participant"
-            summary = f"Possible concerning pattern ({res.category}) in message from {sender}: \"{text[:180]}\""
+            summary = f"Possible concerning pattern ({res.predicted_category}) in message from {sender}: \"{text[:180]}\""
             uncertainty = (
                 "Timestamp not visible in source screenshot; marked unknown."
                 if not vis_time
@@ -1470,8 +1481,8 @@ def generate_evidence_timeline(
                 is_time_uncertain=(vis_time is None),
                 origin="AI_SUGGESTED",
                 ai_original_summary=summary,
-                ai_pattern_flags_json=json.dumps([res.category, *res.context_flags]),
-                ai_confidence=res.model_score,
+                ai_pattern_flags_json=json.dumps([res.predicted_category, *res.context_flags]),
+                ai_confidence=res.confidence,
                 ai_uncertainty_note=uncertainty,
                 review_status="PENDING_REVIEW",
             )
@@ -1482,10 +1493,19 @@ def generate_evidence_timeline(
         ci = db.get(ContentItem, ev.content_item_id) if ev.content_item_id else None
         text = ci.text_content if ci and ci.text_content else ""
         if text:
-            res = pipeline.classify(ClassifyInput(text=text))
-            summary = f"Possible concerning pattern ({res.category}) in preserved text; requires human review."
-            conf = res.model_score
-            flags = [res.category, *res.context_flags]
+            res = pipeline.classify(
+                [
+                    ClassifyInput(
+                        content_item_id=ev.content_item_id or ev.id,
+                        snapshot_id=ev.snapshot_id or ev.id,
+                        platform=(ci.platform if ci else "unknown"),
+                        text=text,
+                    )
+                ]
+            )[0]
+            summary = f"Possible concerning pattern ({res.predicted_category}) in preserved text; requires human review."
+            conf = res.confidence
+            flags = [res.predicted_category, *res.context_flags]
         else:
             summary = "Insufficient extracted text to suggest timeline events; manual human review recommended."
             conf = 0.0

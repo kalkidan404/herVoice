@@ -7,12 +7,19 @@ import { Eye, EyeOff, KeyRound, Lock, ShieldCheck } from "lucide-react";
 import { SafeVoiceLogo } from "@/components/brand/SafeVoiceLogo";
 import { QuickExitButton } from "@/components/ui/QuickExitButton";
 import { apiFetch } from "@/lib/api-client";
+import { LanguageSwitcher, useI18n } from "@/lib/i18n/I18nProvider";
 
 interface LoginResponse {
   mfa_required: boolean;
-  challenge_token: string;
+  challenge_token?: string;
   mfa_enrolled: boolean;
   remember_me: boolean;
+  user?: {
+    id: string;
+    email: string;
+    display_name: string;
+    onboarding_completed: boolean;
+  };
 }
 
 interface MfaEnrolResponse {
@@ -31,6 +38,7 @@ interface MfaVerifyResponse {
 }
 
 function StaffLoginContent() {
+  const { t } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const rawNext = searchParams.get("next");
@@ -61,13 +69,19 @@ function StaffLoginContent() {
         method: "POST",
         body: JSON.stringify({ email, password, remember_me: rememberMe }),
       });
-      setChallengeToken(res.challenge_token);
-      if (!res.mfa_enrolled) {
-        const enrol = await apiFetch<MfaEnrolResponse>("/auth/mfa/enrol-challenge", {
-          method: "POST",
-          body: JSON.stringify({ challenge_token: res.challenge_token }),
-        });
-        setMfaSetup(enrol);
+      if (!res.mfa_required && res.user) {
+        router.push(res.user.onboarding_completed ? nextPath : "/app/onboarding");
+        return;
+      }
+      if (res.challenge_token) {
+        setChallengeToken(res.challenge_token);
+        if (!res.mfa_enrolled) {
+          const enrol = await apiFetch<MfaEnrolResponse>("/auth/mfa/enrol-challenge", {
+            method: "POST",
+            body: JSON.stringify({ challenge_token: res.challenge_token }),
+          });
+          setMfaSetup(enrol);
+        }
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Login failed";
@@ -110,19 +124,20 @@ function StaffLoginContent() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-[var(--sv-bg)] px-4 py-12">
-      <QuickExitButton floating />
+      <div className="fixed top-3 right-4 z-50 flex items-center gap-2">
+        <LanguageSwitcher />
+        <QuickExitButton />
+      </div>
       <div className="w-full max-w-md rounded-2xl border border-[var(--sv-border)] bg-[var(--sv-surface)] p-7 space-y-6 sv-glow-sm">
         <div className="flex flex-col items-center gap-2 text-center">
           <Link href="/">
             <SafeVoiceLogo variant="primary" />
           </Link>
           <h1 className="text-xl font-bold text-[#EEF6FF]">
-            {challengeToken ? "Two-Factor Verification" : "Sign In to SafeVoice"}
+            {challengeToken ? t.auth.mfaTitle : t.auth.loginTitle}
           </h1>
           <p className="text-xs text-[var(--sv-ink-muted)]">
-            {challengeToken
-              ? "Complete authenticator verification to open your workspace."
-              : "Access your SafeVoice dashboard, Evidence Vault, and safety tools."}
+            {challengeToken ? t.auth.mfaSubtitle : t.auth.loginSubtitle}
           </p>
         </div>
 
